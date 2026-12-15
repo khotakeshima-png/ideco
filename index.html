@@ -1,0 +1,52 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>iDeCo｜掛金と節税額の早見表</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:630px;background:#f2f5f4;color:#15384a;font:15px/1.6 system-ui,sans-serif;padding:18px 12px 48px;font-variant-numeric:tabular-nums}header{padding:8px 5px}small,a{color:#006d64}h1{font-size:clamp(21px,5vw,28px);margin:6px 0 14px}section,details{background:white;border-radius:18px;padding:16px;margin-bottom:14px}label{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-weight:600}input,select,button{font:inherit;font-size:16px;padding:9px;border-radius:9px;border:1px solid #b5cacc;background:white;color:inherit}input,select{width:108px;text-align:right}input[type=range]{width:100%;accent-color:#ffce7b;padding:0}p{margin:6px 0;font-size:13px}article{background:#123b49;color:white;border-radius:18px;padding:18px;margin-bottom:14px}article b{color:#ffda92;font-size:32px}strong{color:#007469}h2{font-size:18px;margin:0 0 8px}table{width:100%;border-collapse:collapse;text-align:right;font-size:clamp(12px,3.6vw,16px)}th,td{padding:11px 3px;border-bottom:1px solid #dae6e5}th{font-size:13px;color:#49626a}td:last-child{font-weight:bold;color:#006759}tr.on{background:#d9f5e8}button{cursor:pointer;background:#006d64;color:white;width:100%;margin-top:10px}td button{border:0;background:none;padding:0;margin:0;color:#006759;text-align:right;font:inherit;text-decoration:underline}summary{cursor:pointer;font-weight:bold}#err{color:#a43920}textarea{width:100%;height:140px;font-size:16px}
+button:disabled{opacity:.45}</style>
+<header><small>iDeCo　/　2027年1月引き落とし分から</small><h1>掛金を増やすと、いくら節税？</h1></header>
+<noscript>ファイルを保存し、JavaScriptが使えるブラウザで開いてください。</noscript>
+<section><label for="cur">今の掛金　月額<span><input id="cur" type="number" inputmode="numeric" min="0" step="1000" max="62000" value="20000"> 円</span></label><p style="margin-bottom:16px">未加入なら0円。加入中なら5,000円以上、1,000円単位で入力してください。</p>
+<label>企業年金等　月額<span><input id="emp" type="number" value="0" min="0" inputmode="numeric"> 円</span></label>
+<p>企業年金なしなら0円。ありなら企業型DCの事業主掛金とDB等の掛金相当額の合計を入力します。厚生年金保険料は含めません。</p>
+<label>所得税率<span><select id="tax"><option>5</option><option>10</option><option selected>20</option><option>23</option><option>33</option><option>40</option><option>45</option></select> ％</span></label>
+<p id="hint"></p><strong id="cap"></strong><div id="err" role="alert"></div></section>
+<main hidden id="out"><article style="text-align:center"><label for="next" style="display:block;margin:0">変更後の掛金（月額）</label>
+<b id="val" style="display:block;font-size:38px"></b>
+<input id="next" type="range" value="40" min="5" max="62" step="1" style="height:32px;margin:0">
+<div style="display:flex;justify-content:space-between"><span>5,000円</span><span>1,000円刻み</span><span id="limit"></span></div>
+<div style="display:flex;gap:12px"><button id="minus">−1,000円</button><button id="plus">＋1,000円</button></div>
+<div id="delta" style="margin-top:14px;font-size:18px"></div></article>
+<section><h2>税金は年間いくら減る？</h2><div aria-live="polite" id="result"></div></section>
+<section><h2>月額別の早見表</h2><p>単位は円。月額をタップすると上の試算に反映します。</p>
+<table><thead><tr><th>月額</th><th>年間掛金</th><th>年間節税</th><th>今との差<br>年間節税</th></tr></thead><tbody id="rows"></tbody></table>
+<button id="copy">LINE用に結果をコピー</button><textarea id="msg" readonly hidden></textarea></section></main>
+<details open><summary>試算の前提</summary><p>会社員・公務員などの毎月定額拠出を想定。月62,000円から企業年金等を引き、1,000円未満切り捨て。掛金は月5,000円から。マッチング拠出やiDeCo＋などは対象外です。</p>
+<p>年間節税額は月額 × 12 × 所得税率と住民税率10％の合計。所得税率は課税所得に対する限界税率です。税率区分の変化、非課税、復興特別所得税等、手数料、受取時の税金は考慮していません。実際の引き落としは掛金全額です。</p>
+<p>入力内容は端末内で計算します。掛金変更には別途手続きが必要です。</p>
+<a href="https://www.ideco-koushiki.jp/start/entry.html">iDeCo公式・上限額</a>　<a href="https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/2260.htm">国税庁・税率表</a></details>
+<script>
+const el=id=>document.getElementById(id),num=x=>x.toLocaleString('ja-JP'),yen=x=>num(x)+'円',diff=x=>(x>0?'+':'')+yen(x);
+let message='';
+function draw(){
+let e=+el('emp').value,r=+el('tax').value+10,m=Math.floor((62000-e)/1000)*1000,s=x=>Math.round(x*12*r/100);
+const c=+el("cur").value;
+el('hint').textContent='住民税10％を加えて合計'+r+'％で試算';
+el('msg').hidden=true;el('copy').textContent='LINE用に結果をコピー';
+let error=(!el('emp').value||e<0||!Number.isSafeInteger(e))?'企業年金等は0円以上の整数で入力してください':m<5000?'上限が月5,000円未満のため拠出できません':(!el('cur').value||c<0||c%1000||c>m||c>0&&c<5000)?'今の掛金は0円または上限内で月5,000円以上、1,000円単位で入力してください':'';
+el('cap').textContent=m>=5000&&e>=0&&el('emp').value?'掛金の上限　月'+yen(m):'';
+el('err').textContent=error;el('out').hidden=!!error;if(error)return;
+let slider=el('next');slider.max=m/1000;
+const k=Math.min(m/1000,Math.max(5,Math.round(Number(slider.value)||5)));
+slider.value=k;
+let x=k*1000,d=s(x)-s(c);
+slider.setAttribute('aria-valuetext',yen(x));
+el('val').textContent=yen(x);el('limit').textContent=yen(m);
+el('delta').textContent='今の掛金との差　月'+diff(x-c);
+el('minus').disabled=x<=5000;el('plus').disabled=x>=m;
+el('result').innerHTML='<strong>年間節税額の差　'+diff(d)+'</strong><p>年間節税額　'+yen(s(c))+' → '+yen(s(x))+'</p><p>月の掛金の差 '+diff(x-c)+' × 12か月 × '+r+'％</p><p>節税後の負担差　月平均 '+diff(x-c-Math.round(d/12))+'</p>';
+let values=new Set([m,x,c]);for(let i=10000;i<=m;i+=10000)values.add(i);
+el('rows').innerHTML=[...values].sort((a,b)=>a-b).map(v=>'<tr class="'+(x===v?'on':'')+'"><td>'+(v?'<button data-v="'+v+'">'+num(v)+'</button>':'0')+'</td><td>'+num(v*12)+'</td><td>'+num(s(v))+'</td><td>'+(v>c?'+':'')+num(s(v)-s(c))+'</td></tr>').join('');
+message=['iDeCoの試算','月額 '+yen(c)+' → '+yen(x),'年間掛金 '+yen(x*12),'年間節税額 '+yen(s(x)),'今との差 年'+diff(d),'所得税と住民税の合計'+r+'％で12か月分の概算'].join('\n')
+}
+for(const [id,step] of [['minus',-1],['plus',1]])el(id).onclick=()=>{el('next').value=Number(el('next').value)+step;draw()};document.addEventListener('input',draw);document.addEventListener('change',draw);el('rows').onclick=e=>{if(e.target.dataset.v){el('next').value=Number(e.target.dataset.v)/1000;draw();el('out').scrollIntoView()}};
+el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(message);el('copy').textContent='コピーしました'}catch{let t=el('msg');t.value=message;t.hidden=false;t.select();el('copy').textContent='下の文章を長押ししてコピー'}};draw()
+</script></html>
